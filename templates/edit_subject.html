@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}{% if lang=='so' %}Wax ka Beddel{% else %}Edit Subject{% endif %} – ASSP{% endblock %}
+
+{% block content %}
+<div class="setup-wrapper">
+
+  <!-- Back button -->
+  <div style="margin-bottom:1.5rem">
+    <a href="{{ url_for('dashboard') }}" class="btn-ghost" style="width:fit-content">
+      <i class="fa fa-arrow-left"></i>
+      {% if lang=='so' %}Ku Noqo Dashboard{% else %}Back to Dashboard{% endif %}
+    </a>
+  </div>
+
+  <div class="setup-header">
+    <h2 class="setup-title" style="font-size:1.5rem">
+      <i class="fa fa-pen" style="color:var(--primary2)"></i>
+      {% if lang=='so' %}Wax ka Beddel:{% else %}Edit:{% endif %} {{ subj.name }}
+    </h2>
+  </div>
+
+  {% if errors %}
+  <div class="alert alert-error" style="margin-bottom:1.5rem">
+    <i class="fa fa-triangle-exclamation"></i>
+    <ul style="margin:0;padding-left:1rem">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <!-- Total daily hours reminder -->
+  <div class="total-hours-setup-card" style="margin-bottom:1.75rem">
+    <div class="tsh-left">
+      <div class="tsh-icon"><i class="fa fa-clock"></i></div>
+      <div>
+        <div class="tsh-label">
+          {% if lang=='so' %}Saacadaha Wadarta Maalinta{% else %}Your Total Daily Hours{% endif %}
+        </div>
+        <div class="tsh-sub">
+          {% if lang=='so' %}
+            Waxaa lagu qaybiyaa dhammaan maaddooyinka — beddel profile-ka
+          {% else %}
+            Shared across all subjects — change in your <a href="{{ url_for('profile') }}" style="color:var(--primary2)">Profile</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:.5rem">
+      <div style="font-size:2rem;font-weight:800;color:var(--primary2)">{{ daily_hours }}</div>
+      <div style="font-size:.9rem;color:var(--text2);font-weight:600">h/{% if lang=='so' %}maalin{% else %}day{% endif %}</div>
+    </div>
+  </div>
+
+  <form method="POST" class="subject-form-card">
+
+    <!-- Name + Type -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% if lang=='so' %}Magaca Maadada{% else %}Subject Name{% endif %}</label>
+        <div class="input-wrap">
+          <i class="fa fa-book"></i>
+          <input type="text" name="name" value="{{ subj.name }}" required/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>{% if lang=='so' %}Nooca{% else %}Type{% endif %}</label>
+        <div class="input-wrap">
+          <i class="fa fa-tag"></i>
+          <select name="type">
+            {% for t,label in [('exam','📝 Exam Prep'),('course','🎓 Course'),('selftaught','🚀 Self-Taught'),('research','🔬 Research')] %}
+            <option value="{{ t }}" {% if subj.type==t %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Priority + Difficulty -->
+    <div class="form-row form-row-2">
+      <div class="form-group">
+        <label>Priority <span class="label-hint">{% if lang=='so' %}1=ugu muhiimsan{% else %}1=most important{% endif %}</span></label>
+        <div class="priority-picker">
+          {% for p in [1,2,3,4,5] %}
+          <label class="priority-opt">
+            <input type="radio" name="priority" value="{{ p }}" {% if subj.priority==p %}checked{% endif %}/>
+            <span class="p-badge p{{ p }}">{{ p }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="form-group">
+        <label>{% if lang=='so' %}Adag/Fudud{% else %}Difficulty{% endif %}</label>
+        <div class="input-wrap">
+          <i class="fa fa-gauge"></i>
+          <select name="difficulty">
+            {% for d,label in [('easy','😊 Easy'),('medium','😐 Medium'),('hard','😤 Hard')] %}
+            <option value="{{ d }}" {% if subj.difficulty==d %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dates -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>{% if lang=='so' %}Taariikhda Bilowga{% else %}Start Date{% endif %}</label>
+        <div class="input-wrap">
+          <i class="fa fa-calendar-day"></i>
+          <input type="date" name="start_date" value="{{ subj.start_date }}"
+                 required id="sd" min="{{ today }}"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>{% if lang=='so' %}Taariikhda Dhamaadka{% else %}End Date{% endif %}</label>
+        <div class="input-wrap">
+          <i class="fa fa-calendar-check"></i>
+          <input type="date" name="end_date" value="{{ subj.end_date }}" required id="ed"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Material (optional) -->
+    <div class="form-group">
+      <label>
+        {% if lang=='so' %}Walaxda Waxbarasho{% else %}Study Material{% endif %}
+        <span class="label-hint optional-tag">{% if lang=='so' %}Ikhtiyaari{% else %}Optional{% endif %}</span>
+      </label>
+      <div class="form-row" style="gap:.75rem">
+        <div class="input-wrap" style="flex:1">
+          <i class="fa fa-file"></i>
+          <select name="material_type">
+            {% for mt,label in [('none','Not specified'),('chapters','📖 Chapters'),('slides','📊 Slides'),('pages','📄 Pages'),('pdf','📑 PDF pages')] %}
+            <option value="{{ mt }}" {% if subj.material_type==mt %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="input-wrap" style="flex:1">
+          <i class="fa fa-hashtag"></i>
+          <input type="number" name="material_count" min="1" max="9999"
+                 value="{{ subj.material_count or '' }}"
+                 placeholder="{% if lang=='so' %}Tirada (ikhtiyaari){% else %}Count (optional){% endif %}"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div style="display:flex;gap:1rem;margin-top:1.5rem;flex-wrap:wrap">
+      <a href="{{ url_for('dashboard') }}" class="btn-ghost">
+        <i class="fa fa-xmark"></i>
+        {% if lang=='so' %}Jooji{% else %}Cancel{% endif %}
+      </a>
+      <button type="submit" class="btn-submit" style="margin-top:0;flex:1">
+        <i class="fa fa-check"></i>
+        {% if lang=='so' %}Kaydi Isbedelka{% else %}Save Changes{% endif %}
+      </button>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const today = new Date().toISOString().split('T')[0];
+const sd = document.getElementById('sd');
+const ed = document.getElementById('ed');
+sd.min = today;
+sd.addEventListener('change', function() {
+  if (!this.value) return;
+  const next = new Date(this.value);
+  next.setDate(next.getDate() + 1);
+  ed.min = next.toISOString().split('T')[0];
+  if (ed.value <= this.value) ed.value = next.toISOString().split('T')[0];
+});
+</script>
+{% endblock %}

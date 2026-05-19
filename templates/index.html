@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}ASSP – AI Study Planner{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-glow glow-1"></div>
+  <div class="hero-glow glow-2"></div>
+  <div class="hero-badge">
+    <span class="badge-dot"></span>
+    {{ 'Waxaan u Shaqeynaa AI' if lang=='so' else 'Powered by Gemini 2.0 AI' }}
+  </div>
+  {% if session.get('user_id') %}
+    <h1 class="hero-title">
+      {{ 'Ku soo dhawoow,' if lang=='so' else 'Welcome back,' }}
+      <span class="gradient-text">{{ session.get('username') }}</span> 👋
+    </h1>
+    <p class="hero-sub">
+      {{ 'Jadwalahaagu wuu sugayaa. Fur dashboard-ka oo sii wad waxbarashadaada.' if lang=='so' else 'Your study schedule is waiting. Head to your dashboard and keep learning.' }}
+    </p>
+    <div class="hero-btns">
+      <a href="{{ url_for('dashboard') }}" class="btn-primary">
+        <i class="fa fa-gauge-high"></i> {{ 'Fur Dashboard-ka' if lang=='so' else 'Go to Dashboard' }}
+      </a>
+      <a href="{{ url_for('logout') }}" class="btn-ghost">
+        <i class="fa fa-sign-out-alt"></i> {{ 'Ka bax' if lang=='so' else 'Logout' }}
+      </a>
+    </div>
+  {% else %}
+    <h1 class="hero-title">
+      {% if lang=='so' %}Waxbarasho <span class="gradient-text">Caqli-gal</span><br/>Qorshe Gaaban
+      {% else %}Study <span class="gradient-text">Smarter</span>,<br/>Not Harder{% endif %}
+    </h1>
+    <p class="hero-sub">
+      {% if lang=='so' %}ASSP wuxuu abuuraa qorshe waxbarasho kuu gaar ah, isagoo ku salaysan bartamahiisaada iyo hadafyadaada.
+      {% else %}ASSP creates a personalized AI-driven study schedule based on your subjects, goals, and timeline — automatically.{% endif %}
+    </p>
+    <div class="hero-btns">
+      <a href="{{ url_for('register') }}" class="btn-primary">
+        <i class="fa fa-rocket"></i> {{ 'Bilow Hadda' if lang=='so' else 'Get Started Free' }}
+      </a>
+      <a href="{{ url_for('login') }}" class="btn-ghost">
+        {{ 'Gal Akoonkaaga' if lang=='so' else 'Login to Dashboard' }}
+        <i class="fa fa-arrow-right"></i>
+      </a>
+    </div>
+  {% endif %}
+  <div class="hero-stats">
+    <div class="stat-card"><div class="stat-num">AI</div><div class="stat-label">{{ 'Qorshe Gaaban' if lang=='so' else 'Smart Schedule' }}</div></div>
+    <div class="stat-card"><div class="stat-num">2</div><div class="stat-label">{{ 'Luuqado' if lang=='so' else 'Languages' }}</div></div>
+    <div class="stat-card"><div class="stat-num">∞</div><div class="stat-label">{{ 'Maaddooyin' if lang=='so' else 'Subjects' }}</div></div>
+    <div class="stat-card"><div class="stat-num">24/7</div><div class="stat-label">{{ 'Caawimo AI' if lang=='so' else 'AI Support' }}</div></div>
+  </div>
+</section>
+<section class="features">
+  <h2 class="section-title">{{ 'Sifooyin Muhiim ah' if lang=='so' else 'Key Features' }}</h2>
+  <div class="features-grid">
+    <div class="feature-card"><div class="feature-icon"><i class="fa fa-brain"></i></div><h3>{{ 'Qorshe AI' if lang=='so' else 'AI Schedule' }}</h3><p>{{ 'Qorshe waxbarasho oo AI ku salaysan — priority iyo adag/fudud lagu dhisay' if lang=='so' else 'Gemini AI builds a priority-weighted schedule for every subject automatically.' }}</p></div>
+    <div class="feature-card"><div class="feature-icon"><i class="fa fa-layer-group"></i></div><h3>{{ 'Maaddooyin Badan' if lang=='so' else 'Multi-Subject' }}</h3><p>{{ 'Ku dar maaddooyin, koorsooyiin, cilmi-baadhis — mid kasta waxaa leh priority gooniis ah' if lang=='so' else 'Add subjects, courses, topics, research — each with its own priority, difficulty and timeline.' }}</p></div>
+    <div class="feature-card"><div class="feature-icon"><i class="fa fa-rotate"></i></div><h3>{{ 'Dib u Qorsheyn' if lang=='so' else 'Auto Reoptimize' }}</h3><p>{{ 'Maalintii aad ka maqnaatay ayaa si otomaatig ah loo dib u habeeyaa' if lang=='so' else 'Miss a day? AI automatically redistributes missed tasks across your remaining schedule.' }}</p></div>
+    <div class="feature-card"><div class="feature-icon"><i class="fa fa-triangle-exclamation"></i></div><h3>{{ 'Shaqooyin La Ilowday' if lang=='so' else 'Forgotten Recovery' }}</h3><p>{{ 'Shaqooyinkii la dhameystay laakiin la ilowday in la calaamadeeyo — waa la soo ceshan karaa' if lang=='so' else 'Did tasks but forgot to tick them? Mark them as recovered with one click.' }}</p></div>
+    <div class="feature-card"><div class="feature-icon"><i class="fa fa-circle-user"></i></div><h3>{{ 'Boggaaga Gaar' if lang=='so' else 'Personal Profile' }}</h3><p>{{ 'Sawir ku dar, luuqadda beddel, furaha ku cusbooneysii boggaaga gaar ah' if lang=='so' else 'Upload a photo, change language, update password — all in your personal profile.' }}</p></div>
+    <div class="feature-card"><div class="feature-icon"><i class="fa fa-globe"></i></div><h3>{{ 'Laba Luuqadood' if lang=='so' else 'Bilingual' }}</h3><p>{{ 'Luuqada Soomaaliga iyo Ingiriisiga labadaba waa la taageero — UI iyo AI jawaabaha' if lang=='so' else 'Full Somali and English support — UI and AI responses both.' }}</p></div>
+  </div>
+</section>
+{% endblock %}

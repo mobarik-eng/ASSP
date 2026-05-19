@@ -1,0 +1,478 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – ASSP{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+
+  <!-- ── HEADER ──────────────────────────────────────────────── -->
+  <div class="dash-header">
+    <div>
+      <div class="dash-greeting">
+        {{ 'Nabad gelyo' if lang=='so' else 'Welcome back' }},
+        <span class="grad">{{ username }}</span> 👋
+      </div>
+      <div class="dash-date" id="todayDate"></div>
+    </div>
+    <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+      <!-- Badhankii Reports (Warbixinnada) waa laga saaray halkaan -->
+      <a href="{{ url_for('setup') }}" class="btn-primary">
+        <i class="fa fa-plus"></i>
+        {{ 'Kudar Maado Cusub' if lang=='so' else 'Add New Subject' }}
+      </a>
+    </div>
+  </div>
+
+  {% if not subjects %}
+  <!-- ── EMPTY ────────────────────────────────────────────────── -->
+  <div class="empty-state">
+    <div class="empty-icon">📚</div>
+    <h3>{{ 'Maado kuma haysid weli' if lang=='so' else 'No subjects yet' }}</h3>
+    <p>{{ 'Ku dar maaddada kowaad si AI-gu kuu sameeyo jadwal' if lang=='so' else 'Add your first subject and let AI build your schedule' }}</p>
+    <a href="{{ url_for('setup') }}" class="btn-primary">
+      <i class="fa fa-wand-magic-sparkles"></i>
+      {{ 'Bilow Hadda' if lang=='so' else 'Get Started' }}
+    </a>
+  </div>
+
+  {% else %}
+
+  <!-- ── QUOTE ────────────────────────────────────────────────── -->
+  {% set display_quote = quote if (quote and not quote.startswith('AI error')) else ('Tallaalba tallaabo ayuu leeyahay. Sii wad!' if lang=='so' else 'Every step forward counts. Keep going!') %}
+  {% if subjects %}
+  <div class="quote-card">
+    <div class="quote-icon"><i class="fa fa-quote-left"></i></div>
+    <p class="quote-text">{{ display_quote }}</p>
+    <div class="quote-badge">
+      {{ overall_pct }}% — AI {{ 'Dhiirrigelin' if lang=='so' else 'Motivation' }}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ── OVERALL PROGRESS ─────────────────────────────────────── -->
+  <div class="progress-card">
+    <div class="progress-header">
+      <h3><i class="fa fa-chart-pie"></i> {{ 'Horumar Guud' if lang=='so' else 'Overall Progress' }}</h3>
+      <span class="progress-pct">{{ overall_pct }}%</span>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" style="width:{{ overall_pct }}%"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       TODAY'S SMART HOURS ALLOCATION
+  ═══════════════════════════════════════════════════════════ -->
+  {% if active_subjects %}
+  <div class="allocation-card">
+    <div class="allocation-header">
+      <div>
+        <h3>
+          <i class="fa fa-clock-rotate-left"></i>
+          {{ "Qaybinta Saacadaha Maanta" if lang=='so' else "Today's Time Allocation" }}
+        </h3>
+        <p class="allocation-sub">
+          {{ 'Wadarta: ' if lang=='so' else 'Total: ' }}
+          <strong style="color:var(--primary2)">{{ total_hours }}h</strong>
+          — {{ 'lagu qaybiyaa Priority · Adag/Fudud · Maalimaha Hadhay' if lang=='so' else 'split by Priority · Difficulty · Days Remaining' }}
+        </p>
+      </div>
+      <div class="total-hours-badge">
+        <i class="fa fa-hourglass-half"></i>
+        {{ total_hours }}h {{ 'Maanta' if lang=='so' else 'Today' }}
+      </div>
+    </div>
+
+    <!-- Stacked proportion bar -->
+    <div class="allocation-bar-wrap">
+      {% set colors = ['#6366f1','#10b981','#f59e0b','#ef4444','#a78bfa','#3b82f6','#ec4899','#14b8a6'] %}
+      {% for s in active_subjects %}
+      {% set color = colors[loop.index0 % colors|length] %}
+      <div class="allocation-segment"
+           style="width:{{ s.weight_pct }}%;background:{{ color }}"
+           title="{{ s.name }}: {{ s.allocated_hours }}h">
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Legend -->
+    <div class="allocation-legend">
+      {% for s in active_subjects %}
+      {% set color = colors[loop.index0 % colors|length] %}
+      {% set dr    = s.days_remaining or 999 %}
+      <div class="alloc-row">
+        <div class="alloc-dot" style="background:{{ color }}"></div>
+        <div class="alloc-name">{{ s.name }}</div>
+        <div class="alloc-conditions">
+          <span class="alloc-tag p{{ s.priority }}">P{{ s.priority }}</span>
+          <span class="alloc-tag {{ s.difficulty }}">
+            {% if s.difficulty=='hard' %}😤{% elif s.difficulty=='medium' %}😐{% else %}😊{% endif %}
+            {{ s.difficulty|title }}
+          </span>
+          <span class="alloc-tag {% if dr<=3 %}urgent{% elif dr<=7 %}soon{% else %}normal{% endif %}">
+            <i class="fa fa-calendar"></i>
+            {% if dr <= 0 %}{{ 'Dhacay' if lang=='so' else 'Overdue' }}
+            {% elif dr <= 3 %}{{ dr }}d ⚠
+            {% else %}{{ dr }}d{% endif %}
+          </span>
+        </div>
+        <div class="alloc-time-bar-wrap">
+          <div class="alloc-time-bar" style="width:{{ s.weight_pct }}%;background:{{ color }}"></div>
+        </div>
+        <div class="alloc-hours" style="color:{{ color }}">{{ s.allocated_hours }}h</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ── SUBJECTS GRID ─────────────────────────────────────────── -->
+  <div class="section-label" style="margin-top:2rem">
+    <i class="fa fa-books"></i>
+    {{ 'Maaddooyinka & Horumarkooda' if lang=='so' else 'Subjects & Progress' }}
+  </div>
+
+  <div class="subjects-grid">
+    {% set colors = ['#6366f1','#10b981','#f59e0b','#ef4444','#a78bfa','#3b82f6','#ec4899','#14b8a6'] %}
+    {% for s in subjects %}
+    {% set pct   = s.progress_pct or 0 %}
+    {% set color = '#10b981' if pct >= 70 else ('#f59e0b' if pct >= 35 else '#6366f1') %}
+    <div class="subject-card priority-{{ s.priority }}">
+
+      <div class="subject-card-top">
+        <div class="subject-initial-wrap">
+          <div class="subject-initial" style="background:{{ color }}22;color:{{ color }}">
+            {{ s.name[0]|upper }}
+          </div>
+          <div>
+            <div class="subject-name">{{ s.name }}</div>
+            <div class="subject-meta-row">
+              <span class="badge-type {{ s.type }}">{{ s.type|title }}</span>
+              <span class="badge-diff {{ s.difficulty }}">{{ s.difficulty|title }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="subject-actions">
+          <a href="{{ url_for('edit_subject', sid=s.id) }}" class="icon-btn" title="Edit">
+            <i class="fa fa-pen"></i>
+          </a>
+          <form method="POST" action="{{ url_for('delete_subject', sid=s.id) }}"
+                onsubmit="return confirm('{{ 'Maadada tirtir?' if lang=='so' else 'Delete?' }}')">
+            <button type="submit" class="icon-btn danger" title="Delete">
+              <i class="fa fa-trash"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="subject-stats">
+        <div class="s-stat"><i class="fa fa-star" style="color:#f59e0b"></i> P{{ s.priority }}</div>
+        <div class="s-stat"><i class="fa fa-calendar"></i>
+          {{ s.start_date }} → {{ s.end_date }}
+        </div>
+        <div class="s-stat">
+          <i class="fa fa-hourglass" style="color:var(--primary2)"></i>
+          {{ s.days_remaining }}d {{ 'hadhay' if lang=='so' else 'left' }}
+        </div>
+        {% if s.material_type != 'none' and s.material_count %}
+        <div class="s-stat"><i class="fa fa-file"></i> {{ s.material_count }} {{ s.material_type }}</div>
+        {% endif %}
+      </div>
+
+      {% if s.allocated_hours and s.allocated_hours > 0 %}
+      <div class="subject-alloc-badge">
+        <i class="fa fa-clock"></i>
+        {{ 'Maanta:' if lang=='so' else 'Today:' }}
+        <strong>{{ s.allocated_hours }}h</strong>
+        <span style="opacity:.55">({{ s.weight_pct }}% {{ 'ka saacadaha' if lang=='so' else 'of hours' }})</span>
+      </div>
+      {% endif %}
+
+      <div class="subject-progress">
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" style="width:{{ pct }}%;background:{{ color }}"></div>
+        </div>
+        <div class="subject-progress-row">
+          <span style="color:{{ color }};font-weight:700">{{ pct }}%</span>
+          <span class="text-muted">
+            {{ s.done_tasks or 0 }}/{{ s.total_tasks or 0 }} {{ 'shaqo' if lang=='so' else 'tasks' }}
+          </span>
+          {% if s.forgotten_tasks and s.forgotten_tasks > 0 %}
+          <span class="forgotten-badge">⚠ {{ s.forgotten_tasks }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <button class="btn-reopt-sm" onclick="reoptimize({{ s.id }}, this)">
+        <i class="fa fa-rotate"></i>
+        {{ 'Dib u Habeey' if lang=='so' else 'Reoptimize' }}
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       TODAY'S TASKS — CHECKLIST GROUPED BY SUBJECT
+  ═══════════════════════════════════════════════════════════ -->
+  <div class="section-label" style="margin-top:2.5rem">
+    <i class="fa fa-list-check"></i>
+    {{ "Shaqooyinka Maanta" if lang=='so' else "Today's Checklist" }}
+    {% set done_count  = today_tasks | selectattr('status', 'in', ['done','recovered']) | list | length %}
+    {% set total_count = today_tasks | length %}
+    <span class="task-count-badge">
+      {{ done_count }}/{{ total_count }} {{ 'dhameystay' if lang=='so' else 'done' }}
+    </span>
+  </div>
+
+  {% if tasks_by_subject %}
+
+  {% set colors = ['#6366f1','#10b981','#f59e0b','#ef4444','#a78bfa','#3b82f6','#ec4899','#14b8a6'] %}
+  {% set ns = namespace(ci=0) %}
+  <div class="checklist-wrapper">
+    {% for subj_name, info in tasks_by_subject.items() %}
+    {% set color = colors[ns.ci % colors|length] %}
+    {% set ns.ci = ns.ci + 1 %}
+    {% set s_done  = info.tasks | selectattr('status', 'in', ['done','recovered']) | list | length %}
+    {% set s_total = info.tasks | length %}
+
+    <div class="checklist-group" id="cg-{{ loop.index }}">
+      <!-- Group header -->
+      <div class="checklist-group-header" style="border-left:3px solid {{ color }}">
+        <span class="cg-dot" style="background:{{ color }}"></span>
+        <span class="cg-name">{{ subj_name }}</span>
+        <span class="badge-diff {{ info.difficulty }}">{{ info.difficulty|title }}</span>
+        <span style="font-size:.72rem;color:var(--text2);margin-left:auto">
+          P{{ info.priority }}
+        </span>
+        <span class="cg-progress-text" style="color:{{ color }}">
+          {{ s_done }}/{{ s_total }}
+        </span>
+        <!-- Mini progress bar -->
+        <div class="cg-mini-bar-wrap">
+          <div class="cg-mini-bar"
+               style="width:{{ (s_done/s_total*100)|round|int if s_total else 0 }}%;background:{{ color }}">
+          </div>
+        </div>
+        <!-- Collapse toggle -->
+        <button class="cg-toggle" onclick="toggleGroup('cg-{{ loop.index }}')">
+          <i class="fa fa-chevron-down"></i>
+        </button>
+      </div>
+
+      <!-- Tasks -->
+      <div class="cg-tasks">
+        {% for task in info.tasks %}
+        <div class="checklist-item {{ task.status }}" id="task-{{ task.id }}">
+          <button class="check-btn" onclick="toggleTask({{ task.id }})">
+            {% if task.status == 'done' %}
+              <i class="fa fa-circle-check" style="color:#10b981"></i>
+            {% elif task.status == 'recovered' %}
+              <i class="fa fa-circle-check" style="color:#f59e0b"></i>
+            {% else %}
+              <i class="fa fa-circle" style="color:#475569"></i>
+            {% endif %}
+          </button>
+          <span class="task-text">{{ task.task_text }}</span>
+          {% if task.status in ['done','recovered'] %}
+          <span class="task-done-badge">
+            {% if task.status == 'recovered' %}
+              <i class="fa fa-rotate-left" style="color:#f59e0b"></i>
+            {% else %}
+              ✓
+            {% endif %}
+          </span>
+          {% endif %}
+          <button class="btn-del-task" onclick="deleteTask({{ task.id }})" title="{{ 'Tirtir' if lang=='so' else 'Delete' }}">
+            <i class="fa fa-trash" style="font-size:.7rem"></i>
+          </button>
+        </div>
+        {% endfor %}
+
+        <!-- Manual add task form -->
+        {% set sid = info.tasks[0].subject_id if info.tasks else '' %}
+        <form class="manual-task-form" method="POST" action="{{ url_for('add_task') }}">
+          <input type="hidden" name="subject_id" value="{{ sid }}"/>
+          <div class="manual-task-row">
+            <input type="text" name="task_text" class="manual-task-input"
+                   placeholder="{{ 'Shaqo cusub ku dar...' if lang=='so' else 'Add a task manually...' }}"
+                   required maxlength="300"/>
+            <button type="submit" class="manual-task-btn">
+              <i class="fa fa-plus"></i>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <!-- No AI tasks today — show manual add per subject -->
+  {% if subjects %}
+  <div class="checklist-wrapper">
+    {% set colors = ['#6366f1','#10b981','#f59e0b','#ef4444','#a78bfa','#3b82f6','#ec4899','#14b8a6'] %}
+    {% for s in subjects %}
+    {% set color = colors[loop.index0 % colors|length] %}
+    <div class="checklist-group">
+      <div class="checklist-group-header" style="border-left:3px solid {{ color }}">
+        <span class="cg-dot" style="background:{{ color }}"></span>
+        <span class="cg-name">{{ s.name }}</span>
+        <span class="badge-diff {{ s.difficulty }}">{{ s.difficulty|title }}</span>
+        <span style="font-size:.72rem;color:var(--text2);margin-left:auto">P{{ s.priority }}</span>
+      </div>
+      <div class="cg-tasks">
+        <div style="padding:.6rem .75rem;font-size:.8rem;color:var(--text2);font-style:italic">
+          <i class="fa fa-circle-info" style="margin-right:.35rem"></i>
+          {{ 'Maanta AI shaqo kuma sameeyin — ku dar si gaar ah' if lang=='so' else 'No AI tasks for today — add manually below' }}
+        </div>
+        <form class="manual-task-form" method="POST" action="{{ url_for('add_task') }}">
+          <input type="hidden" name="subject_id" value="{{ s.id }}"/>
+          <div class="manual-task-row">
+            <input type="text" name="task_text" class="manual-task-input"
+                   placeholder="{{ 'Shaqo ku dar...' if lang=='so' else 'Add a task for today...' }}"
+                   required maxlength="300"/>
+            <button type="submit" class="manual-task-btn">
+              <i class="fa fa-plus"></i>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="no-tasks">
+    <i class="fa fa-moon"></i>
+    <p>{{ 'Maanta jadwalka shaqo ma jirto' if lang=='so' else 'No tasks scheduled for today' }}</p>
+    <a href="{{ url_for('setup') }}" class="btn-ghost" style="margin-top:1rem">
+      <i class="fa fa-plus"></i>
+      {{ 'Kudar Maado' if lang=='so' else 'Add a Subject' }}
+    </a>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  <!-- ── FORGOTTEN TASKS ───────────────────────────────────────── -->
+  {% if forgotten %}
+  <div class="section-label" style="margin-top:2.5rem;color:#f59e0b">
+    <i class="fa fa-triangle-exclamation"></i>
+    {{ 'Shaqooyinkii La Ilowday' if lang=='so' else 'Forgotten Tasks' }}
+    <span class="task-count-badge" style="background:rgba(245,158,11,.15);color:#f59e0b">
+      {{ forgotten|length }}
+    </span>
+  </div>
+  <div class="checklist-wrapper">
+    <div class="checklist-group">
+      <div class="checklist-group-header" style="border-left:3px solid #f59e0b">
+        <span class="cg-dot" style="background:#f59e0b"></span>
+        <span class="cg-name" style="color:#f59e0b">
+          {{ 'Shaqooyinkii aad dhamaysatay laakiin la ilowday in la calaamadeyn lahaa?' if lang=='so' else 'Did you complete these but forgot to tick them?' }}
+        </span>
+      </div>
+      <div class="cg-tasks">
+        {% for task in forgotten %}
+        <div class="checklist-item forgotten" id="ftask-{{ task.id }}">
+          <div class="forgotten-info">
+            <span class="forgotten-date">
+              <i class="fa fa-calendar-xmark" style="color:#f59e0b"></i>
+              {{ task.task_date }} — <strong>{{ task.subject_name }}</strong>
+            </span>
+            <span class="task-text">{{ task.task_text }}</span>
+          </div>
+          <button class="btn-recover" onclick="recoverTask({{ task.id }})">
+            <i class="fa fa-check"></i>
+            {{ 'Haa, waan qabtay' if lang=='so' else "I did this" }}
+          </button>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("todayDate").textContent = new Date().toLocaleDateString(
+  "{{ 'so-SO' if lang=='so' else 'en-US' }}",
+  {weekday:'long', year:'numeric', month:'long', day:'numeric'}
+);
+
+async function toggleTask(id) {
+  const row  = document.getElementById('task-' + id);
+  const icon = row.querySelector('.check-btn i');
+  const res  = await fetch('/task/toggle/' + id, {method:'POST'});
+  if (res.ok) location.reload();
+}
+
+async function recoverTask(id) {
+  const row = document.getElementById('ftask-' + id);
+  const res = await fetch('/task/recover/' + id, {method:'POST'});
+  if (res.ok) {
+    row.style.transition = 'opacity .4s, transform .3s';
+    row.style.opacity    = '0';
+    row.style.transform  = 'translateX(20px)';
+    setTimeout(() => { row.remove(); }, 400);
+    showToast('{{ "Waa la cusbooneysiiyay!" if lang=="so" else "Marked as recovered!" }}', 'success');
+  }
+}
+
+async function deleteTask(id) {
+  if (!confirm('{{ "Ma hubtaa in aad tirtireyso?" if lang=="so" else "Delete this task?" }}')) return;
+  const row = document.getElementById('task-' + id);
+  const res = await fetch('/task/delete/' + id, {method:'POST'});
+  if (res.ok) {
+    row.style.transition = 'opacity .3s';
+    row.style.opacity = '0';
+    setTimeout(() => { row.remove(); }, 300);
+    showToast('{{ "Waa la tirtirray!" if lang=="so" else "Task deleted!" }}', 'success');
+  }
+}
+
+async function reoptimize(sid, btn) {
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i>';
+  const res  = await fetch('/reoptimize/' + sid, {method:'POST'});
+  const data = await res.json();
+  showToast(data.message || data.error, 'success');
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa fa-rotate"></i> {{ "Dib u Habeey" if lang=="so" else "Reoptimize" }}';
+  setTimeout(() => location.reload(), 2200);
+}
+
+function toggleGroup(cgId) {
+  const grp   = document.getElementById(cgId);
+  const tasks = grp.querySelector('.cg-tasks');
+  const icon  = grp.querySelector('.cg-toggle i');
+  const open  = tasks.style.display !== 'none';
+  tasks.style.display = open ? 'none' : 'block';
+  icon.className = open ? 'fa fa-chevron-right' : 'fa fa-chevron-down';
+}
+</script>
+<style>
+.manual-task-form { padding: .5rem .75rem .6rem; border-top: 1px solid rgba(255,255,255,.06); }
+.manual-task-row  { display: flex; gap: .5rem; align-items: center; }
+.manual-task-input {
+  flex: 1; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
+  border-radius: 8px; padding: .4rem .75rem; color: var(--text1); font-size: .82rem;
+  outline: none; transition: border .2s;
+}
+.manual-task-input:focus { border-color: rgba(99,102,241,.5); }
+.manual-task-btn {
+  width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+  background: rgba(99,102,241,.2); border: 1px solid rgba(99,102,241,.35);
+  color: var(--primary2); cursor: pointer; display: flex; align-items: center;
+  justify-content: center; font-size: .85rem; transition: background .2s;
+}
+.manual-task-btn:hover { background: rgba(99,102,241,.4); }
+.btn-del-task {
+  margin-left: auto; flex-shrink: 0; background: none; border: none;
+  color: #ef4444; opacity: 0; cursor: pointer; padding: .2rem .4rem;
+  border-radius: 6px; transition: opacity .2s, background .2s;
+}
+.checklist-item:hover .btn-del-task { opacity: 1; }
+.btn-del-task:hover { background: rgba(239,68,68,.15); }
+</style>
+{% endblock %}

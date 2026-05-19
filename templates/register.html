@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Diiwaan Geli' if lang=='so' else 'Register' }} – ASSP{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+
+    <div class="auth-icon">✦</div>
+    <h2 class="auth-title">
+      {{ 'Abuur Akoon Cusub' if lang=='so' else 'Create Your Account' }}
+    </h2>
+    <p class="auth-sub">
+      {{ 'Ku biir ASSP oo bilow waxbarashadaada AI-ga leh' if lang=='so' else 'Join ASSP and start your AI-powered study journey' }}
+    </p>
+
+    {% if error %}
+    <div class="alert alert-error">
+      <i class="fa fa-triangle-exclamation"></i> {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" class="auth-form" id="regForm">
+
+      <div class="form-group">
+        <label>{{ 'Magacaaga Isticmaalaha' if lang=='so' else 'Username' }}</label>
+        <div class="input-wrap">
+          <i class="fa fa-user"></i>
+          <input type="text" name="username" required
+                 placeholder="{{ 'magacaaga' if lang=='so' else 'your username' }}"
+                 minlength="3" maxlength="30"/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>{{ 'Iimaylka' if lang=='so' else 'Email Address' }}</label>
+        <div class="input-wrap">
+          <i class="fa fa-envelope"></i>
+          <input type="email" name="email" required
+                 placeholder="{{ 'iimaylkaaga@email.com' if lang=='so' else 'you@email.com' }}"/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>{{ 'Furaha Sirta' if lang=='so' else 'Password' }}</label>
+        <div class="input-wrap">
+          <i class="fa fa-lock"></i>
+          <input type="password" name="password" id="pw1" required
+                 minlength="6" placeholder="••••••••"/>
+          <button type="button" class="eye-btn" onclick="togglePw('pw1',this)">
+            <i class="fa fa-eye"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>{{ 'Xaqiiji Furaha' if lang=='so' else 'Confirm Password' }}</label>
+        <div class="input-wrap">
+          <i class="fa fa-lock"></i>
+          <input type="password" name="confirm_password" id="pw2" required
+                 placeholder="••••••••"/>
+          <button type="button" class="eye-btn" onclick="togglePw('pw2',this)">
+            <i class="fa fa-eye"></i>
+          </button>
+        </div>
+        <div id="matchMsg" style="font-size:.75rem;margin-top:.35rem"></div>
+      </div>
+
+      <button type="submit" class="btn-submit">
+        <i class="fa fa-user-plus"></i>
+        {{ 'Abuur Akoonka' if lang=='so' else 'Create Account' }}
+      </button>
+    </form>
+
+    <p class="auth-link">
+      {{ 'Akoon ma leedahay?' if lang=='so' else 'Already have an account?' }}
+      <a href="{{ url_for('login') }}">{{ 'Gal' if lang=='so' else 'Login' }}</a>
+    </p>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const lang = "{{ lang }}";
+
+document.getElementById('pw2').addEventListener('input', function() {
+  const p1  = document.getElementById('pw1').value;
+  const msg = document.getElementById('matchMsg');
+  if (!this.value) { msg.textContent=''; return; }
+  if (this.value === p1) {
+    msg.textContent = lang==='so' ? '✓ Furaha waa isku mid' : '✓ Passwords match';
+    msg.style.color = '#10b981';
+  } else {
+    msg.textContent = lang==='so' ? '✗ Furaha lama waafajin' : '✗ Passwords do not match';
+    msg.style.color = '#ef4444';
+  }
+});
+
+document.getElementById('regForm').addEventListener('submit', function(e) {
+  const p1 = document.getElementById('pw1').value;
+  const p2 = document.getElementById('pw2').value;
+  if (p1 !== p2) {
+    e.preventDefault();
+    alert(lang==='so' ? 'Furaha lama waafajin' : 'Passwords do not match');
+  }
+});
+</script>
+{% endblock %}

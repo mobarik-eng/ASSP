@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Gal' if lang=='so' else 'Login' }} – ASSP{% endblock %}
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-icon">✦</div>
+    <h2 class="auth-title">{{ 'Ku Soo Dhawoow' if lang=='so' else 'Welcome Back' }}</h2>
+    <p class="auth-sub">{{ 'Gal si aad u aragto jadwalahaaga' if lang=='so' else 'Login to access your dashboard' }}</p>
+    {% if error %}<div class="alert alert-error"><i class="fa fa-triangle-exclamation"></i> {{ error }}</div>{% endif %}
+    <form method="POST" class="auth-form">
+      <div class="form-group">
+        <label>{{ 'Iimaylka ama Magaca' if lang=='so' else 'Email or Username' }}</label>
+        <div class="input-wrap">
+          <i class="fa fa-user"></i>
+          <input type="text" name="identifier" required placeholder="{{ 'iimaylka ama magacaaga' if lang=='so' else 'email or username' }}"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>{{ 'Furaha Sirta' if lang=='so' else 'Password' }}</label>
+        <div class="input-wrap">
+          <i class="fa fa-lock"></i>
+          <input type="password" name="password" id="pw" required placeholder="••••••••"/>
+          <button type="button" class="eye-btn" onclick="togglePw('pw',this)"><i class="fa fa-eye"></i></button>
+        </div>
+        <div class="forgot-link"><a href="{{ url_for('forgot_password') }}">{{ 'Furahaaga Ilowday?' if lang=='so' else 'Forgot Password?' }}</a></div>
+      </div>
+      <button type="submit" class="btn-submit">
+        <i class="fa fa-right-to-bracket"></i> {{ 'Gal' if lang=='so' else 'Login' }}
+      </button>
+    </form>
+    <p class="auth-link">{{ 'Akoon ma lihid?' if lang=='so' else "Don't have an account?" }} <a href="{{ url_for('register') }}">{{ 'Diiwaan Geli' if lang=='so' else 'Register' }}</a></p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,342 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Dejin Maado' if lang=='so' else 'Setup Subjects' }} – ASSP{% endblock %}
+
+{% block content %}
+<div class="setup-wrapper">
+  <div class="setup-header">
+    <div class="setup-step-badge">
+      <i class="fa fa-wand-magic-sparkles"></i> AI Schedule Builder
+    </div>
+    <h2 class="setup-title">
+      {{ 'Ku dar Maaddooyinkaaga' if lang=='so' else 'Add Your Subjects' }}
+    </h2>
+    <p class="setup-sub">
+      {% if lang=='so' %}
+        Saacadaha maalinta waa mid guud — AI-gu wuxuu u qaybiyaa maaddooyinka ku salaysan priority iyo adag/fududaanta
+      {% else %}
+        Daily hours is one shared total — AI allocates them across subjects by priority & difficulty
+      {% endif %}
+    </p>
+  </div>
+
+  <!-- ── TOTAL DAILY HOURS (shared) ── -->
+  <div class="total-hours-setup-card">
+    <div class="tsh-left">
+      <div class="tsh-icon"><i class="fa fa-clock"></i></div>
+      <div>
+        <div class="tsh-label">
+          {{ 'Saacadaha Wadarta Maalinta' if lang=='so' else 'Total Daily Study Hours' }}
+        </div>
+        <div class="tsh-sub">
+          {{ 'Waxaa lagu qaybiyaa dhammaan maaddooyinka si toos ah' if lang=='so' else 'Shared and auto-allocated across all subjects' }}
+        </div>
+      </div>
+    </div>
+    <div class="tsh-input-wrap">
+      <button type="button" class="tsh-btn" onclick="adjustHours(-0.5)">−</button>
+      <div class="tsh-value" id="hoursDisplay">{{ total_hours }}</div>
+      <span class="tsh-unit">h</span>
+      <button type="button" class="tsh-btn" onclick="adjustHours(0.5)">+</button>
+      <input type="hidden" id="totalHoursInput" name="total_hours" value="{{ total_hours }}"/>
+    </div>
+  </div>
+
+  {% if errors %}
+  <div class="alert alert-error" style="margin-bottom:1.5rem">
+    <i class="fa fa-triangle-exclamation"></i>
+    <ul style="margin:0;padding-left:1rem">
+      {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <form method="POST" id="setupForm">
+
+    <div id="subjectsContainer">
+      <!-- JS renders cards here; first card from template -->
+      <div class="subject-form-card" id="card-0">
+        {% include 'partials/_subject_card.html' ignore missing %}
+
+        <div class="sfc-header">
+          <div class="sfc-num">1</div>
+          <span>{{ 'Maadada 1' if lang=='so' else 'Subject 1' }}</span>
+          <button type="button" class="sfc-remove" id="remove-0" style="display:none"
+                  onclick="removeCard(0)">
+            <i class="fa fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>{{ 'Magaca Maadada / Mawduuca' if lang=='so' else 'Subject / Topic Name' }}</label>
+            <div class="input-wrap">
+              <i class="fa fa-book"></i>
+              <input type="text" name="name[]" required
+                     placeholder="{{ 'Xisaab, Python, Taariikh...' if lang=='so' else 'Math, Python, History...' }}"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>{{ 'Nooca' if lang=='so' else 'Type' }}</label>
+            <div class="input-wrap">
+              <i class="fa fa-tag"></i>
+              <select name="type[]">
+                <option value="exam">📝 {{ 'Imtixaan' if lang=='so' else 'Exam Prep' }}</option>
+                <option value="course">🎓 {{ 'Koorso' if lang=='so' else 'Course' }}</option>
+                <option value="selftaught">🚀 {{ 'Iskaa Wax u Qabso' if lang=='so' else 'Self-Taught' }}</option>
+                <option value="research">🔬 {{ 'Cilmi-baadhis' if lang=='so' else 'Research' }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row form-row-2">
+          <div class="form-group">
+            <label>
+              Priority
+              <span class="label-hint">{{ '1=ugu muhiimsan' if lang=='so' else '1=most important' }}</span>
+            </label>
+            <div class="priority-picker">
+              {% for p in [1,2,3,4,5] %}
+              <label class="priority-opt">
+                <input type="radio" name="priority[]" value="{{ p }}" {% if p==3 %}checked{% endif %}/>
+                <span class="p-badge p{{ p }}">{{ p }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="form-group">
+            <label>{{ 'Adag/Fudud' if lang=='so' else 'Difficulty' }}</label>
+            <div class="input-wrap">
+              <i class="fa fa-gauge"></i>
+              <select name="difficulty[]">
+                <option value="easy">😊 {{ 'Fudud' if lang=='so' else 'Easy' }}</option>
+                <option value="medium" selected>😐 {{ 'Dhexe' if lang=='so' else 'Medium' }}</option>
+                <option value="hard">😤 {{ 'Adag' if lang=='so' else 'Hard' }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>{{ 'Taariikhda Bilowga' if lang=='so' else 'Start Date' }}</label>
+            <div class="input-wrap">
+              <i class="fa fa-calendar-day"></i>
+              <input type="date" name="start_date[]" required class="start-input"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>{{ 'Taariikhda Dhamaadka' if lang=='so' else 'End Date' }}</label>
+            <div class="input-wrap">
+              <i class="fa fa-calendar-check"></i>
+              <input type="date" name="end_date[]" required class="end-input"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>
+            {{ 'Walaxda Waxbarasho' if lang=='so' else 'Study Material' }}
+            <span class="label-hint optional-tag">{{ 'Ikhtiyaari' if lang=='so' else 'Optional' }}</span>
+          </label>
+          <div class="form-row" style="gap:.75rem">
+            <div class="input-wrap" style="flex:1">
+              <i class="fa fa-file"></i>
+              <select name="material_type[]">
+                <option value="none">{{ 'Ma ahan' if lang=='so' else 'Not specified' }}</option>
+                <option value="chapters">📖 Chapters</option>
+                <option value="slides">📊 Slides</option>
+                <option value="pages">📄 Pages</option>
+                <option value="pdf">📑 PDF pages</option>
+              </select>
+            </div>
+            <div class="input-wrap" style="flex:1">
+              <i class="fa fa-hashtag"></i>
+              <input type="number" name="material_count[]" min="1" max="9999"
+                     placeholder="{{ 'Tirada' if lang=='so' else 'Count' }}"/>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /card-0 -->
+    </div>
+
+    <!-- Add subject button -->
+    <button type="button" class="btn-add-subject" onclick="addCard()">
+      <i class="fa fa-plus"></i>
+      {{ 'Kudar Maado Kale' if lang=='so' else 'Add Another Subject' }}
+    </button>
+
+    <div class="ai-preview-box">
+      <i class="fa fa-wand-magic-sparkles"></i>
+      <span>
+        {{ 'AI wuxuu u qaybiyaa saacadaha maaddooyinka ku salaysan priority iyo adag/fududaanta, kadibna wuxuu abuuraa jadwal kuu gaar ah' if lang=='so' else 'AI allocates your daily hours across subjects by priority & difficulty, then builds a personalized schedule for each' }}
+      </span>
+    </div>
+
+    <button type="submit" class="btn-submit" id="genBtn">
+      <i class="fa fa-wand-magic-sparkles"></i>
+      {{ 'Abuur Dhammaan Jadwallada AI' if lang=='so' else 'Generate All Schedules with AI' }}
+    </button>
+
+  </form>
+
+  <!-- AI Loading overlay -->
+  <div class="ai-loading" id="aiLoading" style="display:none">
+    <div class="ai-loading-inner">
+      <div class="ai-spinner"></div>
+      <p>{{ 'AI wuxuu abuurayaa jadwallahaaga...' if lang=='so' else 'AI is building your schedules…' }}</p>
+      <p class="ai-loading-sub">
+        {{ 'Waxay qaadan kartaa ilaa 30 ilbidhiqsi' if lang=='so' else 'This may take up to 30 seconds' }}
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const TODAY = new Date().toISOString().split('T')[0];
+let cardCount = 1;
+
+// ── Total hours stepper ────────────────────────────────────────────
+let currentHours = {{ total_hours }};
+function adjustHours(delta) {
+  currentHours = Math.min(16, Math.max(0.5, +(currentHours + delta).toFixed(1)));
+  document.getElementById('hoursDisplay').textContent = currentHours;
+  document.getElementById('totalHoursInput').value    = currentHours;
+}
+
+// ── Init card dates ────────────────────────────────────────────────
+function initCard(card) {
+  const si = card.querySelector('.start-input');
+  const ei = card.querySelector('.end-input');
+  if (!si || !ei) return;
+
+  si.min   = TODAY;
+  si.value = TODAY;
+
+  const tom = new Date();
+  tom.setDate(tom.getDate() + 7);
+  ei.min   = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+  ei.value = tom.toISOString().split('T')[0];
+
+  si.addEventListener('change', () => {
+    if (!si.value) return;
+    const next = new Date(si.value);
+    next.setDate(next.getDate() + 1);
+    ei.min = next.toISOString().split('T')[0];
+    if (ei.value <= si.value)
+      ei.value = next.toISOString().split('T')[0];
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => initCard(document.getElementById('card-0')));
+
+// ── Add card ───────────────────────────────────────────────────────
+function addCard() {
+  const idx  = cardCount++;
+  const prev = document.getElementById(`card-${idx - 1}`);
+  const html = prev.outerHTML
+    .replace(/id="card-\d+"/, `id="card-${idx}"`)
+    .replace(/id="remove-\d+"/, `id="remove-${idx}"`)
+    .replace(/onclick="removeCard\(\d+\)"/, `onclick="removeCard(${idx})"`)
+    .replace(/(Maadada|Subject) \d+/, `$1 ${idx + 1}`)
+    .replace(/class="sfc-num">\d+/, `class="sfc-num">${idx + 1}`);
+
+  const div = document.createElement('div');
+  div.innerHTML = html;
+  const card = div.firstElementChild;
+
+  // Clear values
+  card.querySelectorAll('input[type="text"], input[type="number"]').forEach(i => i.value = '');
+  card.querySelectorAll('input[type="radio"]').forEach(r => r.checked = r.value === '3');
+
+  // Show remove btn
+  const rmBtn = card.querySelector('.sfc-remove');
+  if (rmBtn) rmBtn.style.display = 'flex';
+
+  document.getElementById('subjectsContainer').appendChild(card);
+  initCard(card);
+  card.scrollIntoView({behavior:'smooth', block:'start'});
+
+  // Show remove on card 0 too
+  document.getElementById('remove-0').style.display = 'flex';
+}
+
+// ── Remove card ────────────────────────────────────────────────────
+function removeCard(idx) {
+  const card = document.getElementById(`card-${idx}`);
+  if (!card) return;
+  card.style.transition = 'opacity .3s, transform .3s';
+  card.style.opacity    = '0';
+  card.style.transform  = 'scale(.97)';
+  setTimeout(() => {
+    card.remove();
+    const cards = document.querySelectorAll('.subject-form-card');
+    cards.forEach((c, i) => {
+      c.querySelector('.sfc-num').textContent = i + 1;
+      c.querySelector('.sfc-remove').style.display = cards.length <= 1 ? 'none' : 'flex';
+    });
+  }, 300);
+}
+
+// ── Submit validation ──────────────────────────────────────────────
+document.getElementById('setupForm').addEventListener('submit', (e) => {
+  let valid = true;
+  document.querySelectorAll('.subject-form-card').forEach(card => {
+    const s  = card.querySelector('.start-input').value;
+    const en = card.querySelector('.end-input').value;
+    const nm = card.querySelector('input[name="name[]"]').value || 'Subject';
+    if (s < TODAY) {
+      alert(`"${nm}": {{ 'Taariikhda bilowga waa in ay ahaato maanta ama mustaqbalka' if lang=='so' else 'Start date must be today or future' }}`);
+      valid = false;
+    } else if (en <= s) {
+      alert(`"${nm}": {{ 'Taariikhda dhamaadka ka dib ayay ahaataa bilowga' if lang=='so' else 'End date must be after start date' }}`);
+      valid = false;
+    }
+  });
+  if (!valid) { e.preventDefault(); return; }
+  document.getElementById('aiLoading').style.display = 'flex';
+  document.getElementById('genBtn').disabled = true;
+});
+</script>
+
+<style>
+/* Total hours card */
+.total-hours-setup-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(167,139,250,.08));
+  border: 1px solid rgba(99,102,241,.35);
+  border-radius: var(--radius2);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.75rem;
+}
+.tsh-left   { display: flex; align-items: center; gap: .85rem; }
+.tsh-icon   {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: rgba(99,102,241,.2); color: var(--primary2);
+  display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+}
+.tsh-label  { font-weight: 700; font-size: .95rem; }
+.tsh-sub    { font-size: .75rem; color: var(--text2); margin-top: .15rem; }
+.tsh-input-wrap { display: flex; align-items: center; gap: .5rem; }
+.tsh-btn {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: rgba(99,102,241,.2); border: 1px solid rgba(99,102,241,.3);
+  color: var(--primary2); font-size: 1.1rem; font-weight: 700;
+  cursor: pointer; transition: all .2s; display:flex;align-items:center;justify-content:center;
+}
+.tsh-btn:hover { background: rgba(99,102,241,.35); }
+.tsh-value { font-size: 1.8rem; font-weight: 800; color: var(--primary2); min-width: 2.5rem; text-align: center; }
+.tsh-unit  { font-size: 1rem; color: var(--text2); font-weight: 600; }
+.optional-tag {
+  font-size: .7rem; background: rgba(148,163,184,.12);
+  color: var(--text2); padding: .1rem .45rem; border-radius: 999px;
+}
+</style>
+{% endblock %}

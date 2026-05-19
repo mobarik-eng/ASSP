@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% block title %}My Profile – ASSP{% endblock %}
+
+{% block content %}
+<div class="profile-wrapper">
+
+  <div class="dash-header" style="max-width:100%;margin-bottom:2rem">
+    <h2 style="font-size:1.5rem;font-weight:800;display:flex;align-items:center;gap:.6rem">
+      <i class="fa fa-circle-user" style="color:var(--primary2)"></i>
+      {% if lang == 'so' %}Bogga Shakhsiga{% else %}My Profile{% endif %}
+    </h2>
+    <a href="{{ url_for('dashboard') }}" class="btn-ghost">
+      <i class="fa fa-arrow-left"></i> Dashboard
+    </a>
+  </div>
+
+  {% if msg %}
+  <div class="alert alert-success" style="margin-bottom:1.5rem">
+    <i class="fa fa-circle-check"></i> {{ msg }}
+  </div>
+  {% endif %}
+  {% if error %}
+  <div class="alert alert-error" style="margin-bottom:1.5rem">
+    <i class="fa fa-triangle-exclamation"></i> {{ error }}
+  </div>
+  {% endif %}
+
+  <!-- ══════════════════════════════════════════════════════════
+       AVATAR SECTION
+  ══════════════════════════════════════════════════════════ -->
+  <div class="profile-avatar-section">
+
+    <!-- Avatar: photo OR first-letter fallback -->
+    {% if user.avatar %}
+      <img src="{{ url_for('static', filename='avatars/' + user.avatar) }}"
+           alt="avatar" class="profile-avatar-big"/>
+    {% else %}
+      <div class="profile-avatar-letter-big">
+        {{ user.username[0]|upper }}
+      </div>
+    {% endif %}
+
+    <div class="profile-name">{{ user.username }}</div>
+    <div class="profile-email">{{ user.email }}</div>
+
+    <div class="avatar-btn-row">
+      <!-- Upload photo -->
+      <form method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="action" value="upload_avatar"/>
+        <label class="btn-primary"
+               style="cursor:pointer;font-size:.82rem;padding:.55rem 1.2rem">
+          <i class="fa fa-camera"></i>
+          {% if lang == 'so' %}Sawir Cusub{% else %}Upload Photo{% endif %}
+          <input type="file" name="avatar" accept="image/*"
+                 style="display:none" onchange="this.form.submit()"/>
+        </label>
+      </form>
+
+      <!-- Remove photo (only if photo exists) -->
+      {% if user.avatar %}
+      <form method="POST"
+            onsubmit="return confirm('{% if lang == 'so' %}Sawirka ma tirtirtaa?{% else %}Remove profile photo?{% endif %}')">
+        <input type="hidden" name="action" value="remove_avatar"/>
+        <button type="submit" class="btn-remove-avatar">
+          <i class="fa fa-trash"></i>
+          {% if lang == 'so' %}Tirtir Sawirka{% else %}Remove Photo{% endif %}
+        </button>
+      </form>
+      {% endif %}
+    </div>
+
+    {% if not user.avatar %}
+    <p style="font-size:.75rem;color:var(--text2);margin-top:.5rem;text-align:center">
+      {% if lang == 'so' %}
+        Sawir ma haysato — xarfaha magacaaga ayaa muuqda
+      {% else %}
+        No photo — showing your initial instead
+      {% endif %}
+    </p>
+    {% endif %}
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       CHANGE PASSWORD
+  ══════════════════════════════════════════════════════════ -->
+  <div class="profile-card">
+    <h3>
+      <i class="fa fa-lock" style="color:var(--primary2)"></i>
+      {% if lang == 'so' %}Beddel Furaha{% else %}Change Password{% endif %}
+    </h3>
+    <form method="POST" class="auth-form" id="pwForm">
+      <input type="hidden" name="action" value="change_password"/>
+      <div class="form-group">
+        <label>
+          {% if lang == 'so' %}Furaha Hadda{% else %}Current Password{% endif %}
+        </label>
+        <div class="input-wrap">
+          <i class="fa fa-lock"></i>
+          <input type="password" name="old_password" id="op"
+                 required placeholder="••••••••"/>
+          <button type="button" class="eye-btn" onclick="togglePw('op',this)">
+            <i class="fa fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>
+          {% if lang == 'so' %}Furaha Cusub{% else %}New Password{% endif %}
+        </label>
+        <div class="input-wrap">
+          <i class="fa fa-lock"></i>
+          <input type="password" name="new_password" id="np"
+                 required minlength="6" placeholder="••••••••"/>
+          <button type="button" class="eye-btn" onclick="togglePw('np',this)">
+            <i class="fa fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>
+          {% if lang == 'so' %}Xaqiiji Furaha{% else %}Confirm New Password{% endif %}
+        </label>
+        <div class="input-wrap">
+          <i class="fa fa-lock"></i>
+          <input type="password" id="np2" required placeholder="••••••••"/>
+          <button type="button" class="eye-btn" onclick="togglePw('np2',this)">
+            <i class="fa fa-eye"></i>
+          </button>
+        </div>
+        <div id="matchMsg" style="font-size:.75rem;margin-top:.3rem"></div>
+      </div>
+      <button type="submit" class="btn-submit">
+        <i class="fa fa-check"></i>
+        {% if lang == 'so' %}Kaydi Furaha{% else %}Save Password{% endif %}
+      </button>
+    </form>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       DAILY HOURS
+  ══════════════════════════════════════════════════════════ -->
+  <div class="profile-card">
+    <h3>
+      <i class="fa fa-clock" style="color:var(--primary2)"></i>
+      {% if lang == 'so' %}Saacadaha Waxbarasho Maalinta{% else %}Daily Study Hours{% endif %}
+    </h3>
+    <p style="font-size:.82rem;color:var(--text2);margin-bottom:1.25rem;line-height:1.6">
+      {% if lang == 'so' %}
+        Wadarta saacadaha maalinta — AI waxay u qaybisaa maaddooyinka ku salaysan priority iyo adag/fududaanta
+      {% else %}
+        Total hours per day — AI splits these across your subjects by priority &amp; difficulty
+      {% endif %}
+    </p>
+    <form method="POST" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+      <input type="hidden" name="action" value="update_hours"/>
+      <div class="tsh-input-wrap">
+        <button type="button" class="tsh-btn" onclick="adjH(-0.5)">−</button>
+        <div class="tsh-value" id="hDisplay">{{ user.daily_hours }}</div>
+        <span class="tsh-unit">h</span>
+        <button type="button" class="tsh-btn" onclick="adjH(0.5)">+</button>
+        <input type="hidden" name="daily_hours" id="hInput"
+               value="{{ user.daily_hours }}"/>
+      </div>
+      <button type="submit" class="btn-primary"
+              style="padding:.6rem 1.4rem;font-size:.875rem">
+        <i class="fa fa-check"></i>
+        {% if lang == 'so' %}Kaydi{% else %}Save{% endif %}
+      </button>
+    </form>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       LANGUAGE
+  ══════════════════════════════════════════════════════════ -->
+  <div class="profile-card">
+    <h3>
+      <i class="fa fa-globe" style="color:var(--primary2)"></i>
+      {% if lang == 'so' %}Luuqada{% else %}Language{% endif %}
+    </h3>
+    <div style="display:flex;gap:1rem">
+      <a href="{{ url_for('set_lang', lang='en') }}"
+         class="btn-ghost"
+         style="flex:1;justify-content:center;
+         {% if lang=='en' %}border-color:var(--primary);color:var(--primary2);background:rgba(99,102,241,.08){% endif %}">
+        🇬🇧 English
+      </a>
+      <a href="{{ url_for('set_lang', lang='so') }}"
+         class="btn-ghost"
+         style="flex:1;justify-content:center;
+         {% if lang=='so' %}border-color:var(--primary);color:var(--primary2);background:rgba(99,102,241,.08){% endif %}">
+        🇸🇴 Somali
+      </a>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       ACCOUNT INFO
+  ══════════════════════════════════════════════════════════ -->
+  <div class="profile-card">
+    <h3>
+      <i class="fa fa-circle-info" style="color:var(--primary2)"></i>
+      {% if lang == 'so' %}Macluumaadka Akoonka{% else %}Account Info{% endif %}
+    </h3>
+    <div style="display:flex;flex-direction:column;gap:.7rem">
+      <div class="s-stat" style="font-size:.875rem">
+        <i class="fa fa-user" style="color:var(--primary2);width:16px"></i>
+        <span style="color:var(--text2);min-width:80px">
+          {% if lang == 'so' %}Magaca:{% else %}Username:{% endif %}
+        </span>
+        <strong>{{ user.username }}</strong>
+      </div>
+      <div class="s-stat" style="font-size:.875rem">
+        <i class="fa fa-envelope" style="color:var(--primary2);width:16px"></i>
+        <span style="color:var(--text2);min-width:80px">
+          {% if lang == 'so' %}Iimaylka:{% else %}Email:{% endif %}
+        </span>
+        <strong>{{ user.email }}</strong>
+      </div>
+      <div class="s-stat" style="font-size:.875rem">
+        <i class="fa fa-calendar" style="color:var(--primary2);width:16px"></i>
+        <span style="color:var(--text2);min-width:80px">
+          {% if lang == 'so' %}Diiwaan:{% else %}Joined:{% endif %}
+        </span>
+        <strong>
+          {% if user.created_at %}
+            {{ user.created_at.strftime('%B %d, %Y') }}
+          {% else %}—{% endif %}
+        </strong>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const LANG = "{{ lang }}";
+
+// Password confirm match
+const np2El = document.getElementById('np2');
+if (np2El) {
+  np2El.addEventListener('input', function () {
+    const p1  = document.getElementById('np').value;
+    const msg = document.getElementById('matchMsg');
+    if (!this.value) { msg.textContent = ''; return; }
+    const ok = this.value === p1;
+    msg.textContent = ok
+      ? (LANG === 'so' ? '✓ Furaha waa isku mid' : '✓ Passwords match')
+      : (LANG === 'so' ? '✗ Furaha lama waafajin' : '✗ Does not match');
+    msg.style.color = ok ? '#10b981' : '#ef4444';
+  });
+}
+
+document.getElementById('pwForm').addEventListener('submit', function (e) {
+  const np  = document.getElementById('np').value;
+  const np2 = document.getElementById('np2').value;
+  if (np !== np2) {
+    e.preventDefault();
+    alert(LANG === 'so' ? 'Furaha lama waafajin' : 'Passwords do not match');
+  }
+});
+
+// Daily hours stepper
+let _h = parseFloat("{{ user.daily_hours }}");
+function adjH(d) {
+  _h = Math.min(16, Math.max(0.5, +(_h + d).toFixed(1)));
+  document.getElementById('hDisplay').textContent = _h;
+  document.getElementById('hInput').value = _h;
+}
+</script>
+
+<style>
+.avatar-btn-row {
+  display: flex;
+  gap: .75rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: .75rem;
+}
+.btn-remove-avatar {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .55rem 1.2rem;
+  border-radius: 10px;
+  background: rgba(239,68,68,.1);
+  border: 1px solid rgba(239,68,68,.25);
+  color: #f87171;
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn-remove-avatar:hover {
+  background: rgba(239,68,68,.22);
+  border-color: rgba(239,68,68,.5);
+}
+</style>
+{% endblock %}
